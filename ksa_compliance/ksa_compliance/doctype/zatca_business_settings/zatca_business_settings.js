@@ -12,10 +12,6 @@ frappe.ui.form.on("ZATCA Business Settings", {
         if (!frm.is_new() && frm.doc.status === "Revoked") {
             add_create_business_settings_button(frm)
         }
-
-        frm.add_custom_button(__("Submit Feedback"), () => {
-            ksa_compliance.feedback_dialog.show_feedback_dialog(__("Submit Feedback"), frm.doc.company);
-        });
     },
     company: function (frm) {
         filter_company_address(frm);
@@ -172,10 +168,6 @@ frappe.ui.form.on("ZATCA Business Settings", {
                     otp: value
                 },
             });
-
-            if (result.message) {
-                ksa_compliance.feedback_dialog.show_feedback_dialog(__("KSA Compliance Feedback"), frm.doc.company, true);
-            }
         });
     },
 });

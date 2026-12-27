@@ -24,6 +24,38 @@ from .prepayment_invoice.prepayment_invoice_factory import prepayment_invoice_fa
 from .tax import create_tax_categories, create_allowance_charge, create_tax_total, TaxCorrection
 
 
+def compute_payable_rounding_adjustment(sales_invoice_doc, xml_grand_total, max_diff='0.50'):
+    """Return PayableRoundingAmount so PayableAmount matches paid grand_total."""
+    if getattr(sales_invoice_doc, 'doctype', None) == 'Payment Entry':
+        return 0
+
+    existing = getattr(sales_invoice_doc, 'rounding_adjustment', None) or 0
+    if existing:
+        return existing
+
+    from decimal import Decimal, ROUND_HALF_UP
+
+    two_dp = Decimal('0.01')
+    cap = Decimal(str(max_diff))
+    paid_mag = abs(Decimal(str(getattr(sales_invoice_doc, 'grand_total', 0) or 0))).quantize(
+        two_dp, rounding=ROUND_HALF_UP
+    )
+    xml_incl = Decimal(str(xml_grand_total or 0)).quantize(two_dp, rounding=ROUND_HALF_UP)
+    diff = (paid_mag - xml_incl).quantize(two_dp, rounding=ROUND_HALF_UP)
+    if diff == Decimal('0.00'):
+        return 0
+    if abs(diff) > cap:
+        logger.warning(
+            f'Skipped PayableRoundingAmount={diff} (> {cap}) for '
+            f'{getattr(sales_invoice_doc, "doctype", "")} '
+            f'{getattr(sales_invoice_doc, "name", "")}: '
+            f'grand_total={getattr(sales_invoice_doc, "grand_total", None)}, '
+            f'xml_tax_inclusive={xml_grand_total}'
+        )
+        return 0
+    return float(diff)
+
+
 class Einvoice:
     def __init__(
         self,
@@ -943,9 +975,9 @@ class Einvoice:
         self.result['invoice']['grand_total'] = (
             self.result['invoice']['net_total'] + self.result['invoice']['total_taxes_and_charges']
         )
-        rounding_adjustment = 0
-        if self.sales_invoice_doc.doctype != 'Payment Entry':
-            rounding_adjustment = self.sales_invoice_doc.rounding_adjustment
+        rounding_adjustment = compute_payable_rounding_adjustment(
+            self.sales_invoice_doc, self.result['invoice']['grand_total']
+        )
 
         self.result['invoice']['payable_amount'] = self.result['invoice']['grand_total'] + rounding_adjustment
         self.result['invoice']['rounding_adjustment'] = rounding_adjustment

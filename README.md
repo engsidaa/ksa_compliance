@@ -2,6 +2,8 @@
 
 A free and open-source Frappe application for KSA Compliance (ZATCA Integration), offering support for both Phase 1 and Phase 2.
 
+> Fork note (`hosetia-0.63.2`): derives `PayableRoundingAmount` in XML when line-tax rounding causes a small `PayableAmount` mismatch (<= 0.50), and removes the workspace Feedback/Links section and the Submit Feedback button. Original MIT license and upstream attributions are preserved.
+
 ## Main Features
 
 1.  ZATCA Phase 1 - compliance
