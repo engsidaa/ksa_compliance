@@ -116,3 +116,5 @@ You can also add them as "External Tools" in PyCharm to be able to run them from
 ## License
 
 Copyright (c) 2024 LavaLoon, The KSA Compliance App code is licensed as AGPL
+
+Modified by Hosetia on 2026-12-27: removed the ZATCA Workspace "Feedback and Links" section and its Custom HTML Block (`ZATCA Workspace - Feedback and Link Section`), plus its patch/after_install hook; released under AGPL.
