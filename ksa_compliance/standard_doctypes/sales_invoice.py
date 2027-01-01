@@ -39,6 +39,15 @@ def clear_additional_fields_ignore_list() -> None:
 
 
 def create_sales_invoice_additional_fields_doctype(self: SalesInvoice | POSInvoice, method):
+    # Skip zero-value employee/guest/hospitality meal invoices (internal expense, not taxable sale)
+    if (
+        getattr(self, 'custom_is_meal_invoice', 0)
+        or getattr(self, 'is_employee_meal', 0)
+        or getattr(self, 'custom_is_guest_meal', 0)
+    ) and float(self.get('grand_total') or 0) == 0:
+        logger.info(f"Skipping additional fields for {self.name} because it's a zero-value meal/hospitality invoice")
+        return
+
     if self.doctype == 'Sales Invoice' and not _should_enable_zatca_for_invoice(self.name):
         logger.info(f"Skipping additional fields for {self.name} because it's before start date")
         return
